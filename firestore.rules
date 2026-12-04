@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'PUT_OWNER_UID_HERE';
+    }
+    match /adds/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['part','models','note','at','st'])
+        && (request.resource.data.st == 'new' || isOwner())
+        && request.resource.data.at == request.time
+        && request.resource.data.part in ['lcd','bat','glass','back','frame','charge','cam']
+        && request.resource.data.models is list
+        && request.resource.data.models.size() >= 2
+        && request.resource.data.models.size() <= 12
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 200;
+      allow update, delete: if isOwner();
+    }
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+  }
+}
